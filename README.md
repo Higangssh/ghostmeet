@@ -25,6 +25,8 @@ no cloud, no open port.
 
 - **Records anything you hear and say.** Web calls, desktop apps and in-person meetings:
   the microphone is "나" (me), system audio is "상대" (them), each kept as its own channel.
+  For a meeting in a room pick 대면 (in person): it records the microphone only. It does not
+  tell the people in the room apart yet; that is 0.3.
 - **Live captions, then a final transcript.** During the meeting a small whisper model
   captions within seconds. After Stop, `large-v3-turbo` transcribes the whole meeting
   again and replaces the captions in one go. If that pass fails, the captions stay.

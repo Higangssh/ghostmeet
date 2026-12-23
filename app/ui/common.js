@@ -2,7 +2,7 @@
 // Transcript and summary text are model output derived from meeting audio: they only
 // ever go into a page as text nodes (textContent), never as HTML.
 const { invoke } = window.__TAURI__.core;
-const { listen } = window.__TAURI__.event;
+const { listen, emit } = window.__TAURI__.event;
 
 const $ = (id) => document.getElementById(id);
 
@@ -28,19 +28,34 @@ function meetingTitle(session) {
   return session.title.trim() || meetingDate(session);
 }
 
-function side(seg) {
-  return seg.channel === "them" ? "상대" : "나";
+// One microphone hears everyone in the room and cannot tell who speaks: calling its lines
+// "나" would put other people's words in the user's mouth.
+function micOnly(sources) {
+  return !!sources && sources.length === 1 && sources[0] === "mic";
 }
 
-// one transcript line: time, side, text
-function captionItem(seg, provisional) {
+// whose line it is, "" when that is not known; `sources` are the meeting's
+function side(seg, sources) {
+  if (seg.channel === "them") return "상대";
+  return micOnly(sources) ? "" : "나";
+}
+
+function sourceNames(sources) {
+  return micOnly(sources) ? ["마이크"] : sources.map((n) => (n === "system" ? "상대" : "나"));
+}
+
+// one transcript line: time, side when known, text
+function captionItem(seg, provisional, sources) {
   const li = el("li", provisional ? "provisional" : "");
-  li.append(el("span", "time", clock(seg.start)), el("span", "who", side(seg)), document.createTextNode(seg.text));
+  const who = side(seg, sources);
+  li.append(el("span", "time", clock(seg.start)));
+  if (who) li.append(el("span", "who", who));
+  li.append(document.createTextNode(seg.text));
   return li;
 }
 
-function renderTranscript(list, segments, provisional) {
-  list.replaceChildren(...segments.map((s) => captionItem(s, provisional)));
+function renderTranscript(list, segments, provisional, sources) {
+  list.replaceChildren(...segments.map((s) => captionItem(s, provisional, sources)));
 }
 
 // SUM-3: an item's evidence is the index of the transcript line it came from, in the
@@ -115,6 +130,17 @@ function writeSetup(setup) {
   }
 }
 
+// Change part of the setup; the other windows hear about it and read it again
+function updateSetup(part) {
+  writeSetup({ ...readSetup(), ...part });
+  emit("setup");
+}
+
+// where the next meeting is: "call", or "room" with everyone around one microphone
+function nextPlace() {
+  return readSetup().place === "room" ? "room" : "call";
+}
+
 function parseVocabulary(text) {
   return text.split(/[,\n]/).map((t) => t.trim()).filter(Boolean);
 }
@@ -131,6 +157,7 @@ async function nextSetup() {
 // Start with the setup the panel holds; any window may start or stop
 async function startMeeting() {
   const setup = await nextSetup();
+  if (nextPlace() === "room") setup.sources = ["mic"];
   return invoke("start_recording", setup);
 }
 

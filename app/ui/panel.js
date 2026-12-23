@@ -21,7 +21,14 @@ document.querySelectorAll(".tabs [role=tab]").forEach((b) => b.addEventListener(
 
 // --- the next meeting's setup ---
 
+function showPlace() {
+  const place = nextPlace();
+  document.querySelectorAll("input[name=place]").forEach((el) => (el.checked = el.value === place));
+  $("call-sources").hidden = place === "room"; // a room has the microphone only
+}
+
 async function loadSetup() {
+  showPlace();
   const s = await nextSetup();
   document.querySelectorAll("input[name=source]").forEach((el) => (el.checked = s.sources.includes(el.value)));
   $("language").value = s.language;
@@ -29,14 +36,19 @@ async function loadSetup() {
 }
 
 function saveSetup() {
-  writeSetup({
+  updateSetup({
     sources: [...document.querySelectorAll("input[name=source]:checked")].map((el) => el.value),
     language: $("language").value,
     vocabulary: parseVocabulary($("vocabulary").value),
   });
 }
 
-document.querySelectorAll("#setup input, #setup select, #setup textarea").forEach((el) => el.addEventListener("change", saveSetup));
+document.querySelectorAll("#setup input:not([name=place]), #setup select, #setup textarea").forEach((el) => el.addEventListener("change", saveSetup));
+document.querySelectorAll("input[name=place]").forEach((el) => el.addEventListener("change", () => {
+  updateSetup({ place: el.value });
+  showPlace();
+}));
+listen("setup", showPlace);
 
 // --- the meeting on screen ---
 
@@ -89,7 +101,7 @@ async function show(session) {
     return;
   }
   const final = session.transcript === "final";
-  renderTranscript($("captions"), (await invoke("get_transcript", { sessionId: shown })) || [], !final);
+  renderTranscript($("captions"), (await invoke("get_transcript", { sessionId: shown })) || [], !final, session.sources);
   $("captions").scrollTop = $("captions").scrollHeight;
   $("kind").textContent = final ? "최종본" : "임시 자막";
   $("title").value = session.title;
@@ -187,7 +199,7 @@ listen("recording", async ({ payload }) => {
 listen("segments", ({ payload }) => {
   if (payload.session_id !== shown) return;
   const list = $("captions");
-  payload.segments.forEach((s) => list.append(captionItem(s, true)));
+  payload.segments.forEach((s) => list.append(captionItem(s, true, shownSession.sources)));
   list.scrollTop = list.scrollHeight;
 });
 

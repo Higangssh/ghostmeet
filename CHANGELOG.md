@@ -29,6 +29,9 @@ extension and Python backend move to `legacy/` (tag `v0.1.0`).
 - **Hallucination blocklist**: drops a span only when it is under 2 s and holds a known
   subtitle credit; short real replies survive.
 - **Speakers by channel** (SPK-1): me / them.
+- **In-person meetings** (REC-9): 온라인 / 대면 on the mini bar and in the panel. 대면
+  records the microphone only. A meeting recorded from the microphone alone no longer
+  labels every line "나" (me), on screen or in Markdown; telling the people apart is 0.3.
 - **Summary** (SUM-1~3): Qwen3.5-4B in a separate sidecar executable
   (`meetbutler-summarizer`, llama.cpp) that talks over stdin/stdout, summarises in parts
   and merges. Summary, decisions and action items, each linked to the lines it rests on.

@@ -60,10 +60,10 @@ async function pick(id) {
   if (!picked) return;
   $("title").value = picked.title;
   $("title").placeholder = meetingDate(picked);
-  const sources = picked.sources.map((n) => (n === "system" ? "상대" : "나")).join("·");
+  const sources = sourceNames(picked.sources).join("·");
   $("facts").textContent = `${meetingDate(picked)} · ${Math.round(picked.duration_sec / 60)}분 · ${sources}`;
   const final = picked.transcript === "final";
-  renderTranscript($("transcript"), (await invoke("get_transcript", { sessionId: id })) || [], !final);
+  renderTranscript($("transcript"), (await invoke("get_transcript", { sessionId: id })) || [], !final, picked.sources);
   $("kind").textContent = final ? "최종본" : "임시 자막";
   await showSummary();
 }

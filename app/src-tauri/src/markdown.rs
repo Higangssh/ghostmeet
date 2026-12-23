@@ -26,10 +26,13 @@ fn line(text: &str) -> String {
     }
 }
 
-fn side(channel: Option<&str>) -> &'static str {
+/// Whose line it is. One microphone hears everyone in the room and cannot tell who
+/// speaks, so there it says nothing (`side` and `micOnly` in `app/ui/common.js`).
+fn side(channel: Option<&str>, mic_only: bool) -> &'static str {
     match channel {
-        Some("them") => "상대",
-        _ => "나",
+        Some("them") => " 상대",
+        _ if mic_only => "",
+        _ => " 나",
     }
 }
 
@@ -58,7 +61,12 @@ pub fn markdown(
         "- 길이: {}분\n",
         (session.duration_sec / 60.0).round() as u64
     );
-    let sources: Vec<&str> = session.sources.iter().map(|s| source(s)).collect();
+    let mic_only = session.sources == ["mic"];
+    let sources: Vec<&str> = if mic_only {
+        vec!["마이크"]
+    } else {
+        session.sources.iter().map(|s| source(s)).collect()
+    };
     if !sources.is_empty() {
         out += &format!("- 소스: {}\n", sources.join(", "));
     }
@@ -109,9 +117,9 @@ pub fn markdown(
         out += "\n## 전사\n\n";
         for seg in transcript {
             out += &format!(
-                "**{} {}** {}\n\n",
+                "**{}{}** {}\n\n",
                 clock(seg.start),
-                side(seg.channel.as_deref()),
+                side(seg.channel.as_deref(), mic_only),
                 line(&seg.text)
             );
         }

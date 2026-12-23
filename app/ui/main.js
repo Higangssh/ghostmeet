@@ -1,6 +1,7 @@
 // The mini bar (the main window, always on top): recording state, elapsed time, sources,
 // the newest caption line, Start/Stop, and the way to the panel and the library.
 let recording = null;
+let recordedSources = [];
 let startedAt = 0;
 let timer = null;
 
@@ -9,13 +10,27 @@ function tick() {
 }
 
 function showSources(names) {
-  $("sources").replaceChildren(...names.map((n) => el("span", "chip", n === "system" ? "상대" : "나")));
+  recordedSources = names;
+  $("sources").replaceChildren(...sourceNames(names).map((n) => el("span", "chip", n)));
 }
+
+function showPlace() {
+  const place = nextPlace();
+  document.querySelectorAll("#place button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.place === place)));
+}
+
+document.querySelectorAll("#place button").forEach((b) => b.addEventListener("click", () => {
+  updateSetup({ place: b.dataset.place });
+  showPlace();
+}));
+listen("setup", showPlace);
+showPlace();
 
 function setRecording(id, sources, since) {
   recording = id;
   $("indicator").hidden = !id;
   $("idle-title").hidden = !!id;
+  $("place").hidden = !!id;
   $("toggle").textContent = id ? "정지" : "녹음 시작";
   $("toggle").classList.toggle("recording", !!id);
   clearInterval(timer);
@@ -25,7 +40,7 @@ function setRecording(id, sources, since) {
     timer = setInterval(tick, 1000);
     if (sources) showSources(sources);
   } else {
-    $("sources").replaceChildren();
+    showSources([]);
   }
 }
 
@@ -57,15 +72,19 @@ listen("tray-toggle", () => {
 $("expand").addEventListener("click", () => invoke("show_window", { label: "panel" }));
 $("library").addEventListener("click", () => invoke("show_window", { label: "library" }));
 
-listen("recording", ({ payload }) => {
-  if (payload && payload !== recording) setRecording(payload);
+listen("recording", async ({ payload }) => {
   if (!payload && recording) setRecording(null);
+  if (!payload || payload === recording) return;
+  setRecording(payload);
+  // started from another window: what it records comes from the session
+  const s = (await invoke("list_sessions")).find((x) => x.session_id === payload);
+  if (s && recording === payload) showSources(s.sources);
 });
 
 listen("segments", ({ payload }) => {
   if (payload.session_id !== recording || !payload.segments.length) return;
   const seg = payload.segments[payload.segments.length - 1];
-  $("last").textContent = `${side(seg)} · ${seg.text}`;
+  $("last").textContent = [side(seg, recordedSources), seg.text].filter(Boolean).join(" · ");
 });
 
 listen("final", ({ payload }) => {

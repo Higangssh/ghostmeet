@@ -66,6 +66,7 @@ Versions follow the roadmap in §8.
 | REC-5 | "Important" mark during the meeting (one shortcut) | P1 | 0.3 |
 | REC-6 | Import audio files (m4a, mp3, wav, webm) | P1 | 0.3 |
 | REC-7 | Recording carries on when an input device drops or changes | P1 | 0.3 |
+| REC-9 | Online / in-person choice before Start: in person records the microphone only, and lines from a lone microphone carry no "me" label until SPK-2 tells the speakers apart | P1 | 0.2 |
 | REC-8 | Recording notice template (one line to read at the start of an in-person meeting) | P2 | 0.4 |
 
 ### 5.2 Transcription
@@ -195,7 +196,7 @@ The figures are **targets**, to be corrected with measurements once the first ta
 | Version | Goal | Core |
 |---|---|---|
 | 0.1.0 | (archived) ghostmeet extension + local backend | Tagged |
-| **0.2** | **First desktop version** — record anywhere, transcribe locally, and summarise | REC-1~3, STT-1~7, SPK-1, SUM-1~3, MEM-1, OUT-1 |
+| **0.2** | **First desktop version** — record anywhere, transcribe locally, and summarise | REC-1~3, REC-9, STT-1~7, SPK-1, SUM-1~3, MEM-1, OUT-1 |
 | 0.3 | In-person meetings done properly | Diarization, echo cancellation, important mark, file import, search |
 | 0.4 | A butler that remembers | Questions over all meetings, MCP, templates, companion extension |
 | 0.5 | A butler that links before and after | Calendar, open action items view |

@@ -119,6 +119,15 @@ next to one that did not.
 - [ ] Accent: buttons, the selected tab and the ↗ links are periwinkle, never red or the
       grey of provisional captions; text on them reads in light and dark.
 
+**3b. In-person meeting (REC-9)** — two or more people around one laptop, 5 minutes
+- [ ] Mini bar: pick 대면 (In person). The panel's 기록 (Record) tab follows and hides the sources; picking
+      온라인 (Online) there moves the mini bar back. The choice is still there after a relaunch.
+- [ ] Start: only the microphone is recorded (the chip says 마이크, the session has no
+      `system.pcm`), and the choice is gone from the mini bar until Stop.
+- [ ] No line says "나", live, in the final transcript, in the library or in Markdown.
+- [ ] Note how far away (metres) a normal voice is still transcribed well, and whether the
+      summary's decisions and action items hold.
+
 **4. Vocabulary (STT-7)** — real speech; the benchmark only had synthetic voices
 - [ ] In the meeting of step 3, say each vocabulary term at least once, plus a few short
       replies ("네, 네." "yes, yes", "맞아요" "right").

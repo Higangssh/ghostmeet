@@ -106,6 +106,7 @@
         (demo().listeners[event] ||= []).push(cb);
         return () => {};
       },
+      emit: async (event, payload) => demo().emit(event, payload),
     },
   };
 })();

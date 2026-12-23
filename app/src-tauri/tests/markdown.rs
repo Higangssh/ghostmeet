@@ -66,6 +66,23 @@ fn a_meeting_reads_title_facts_summary_lists_and_transcript_in_that_order() {
     assert!(md.contains("배포 일정을 정했다."));
 }
 
+/// One microphone in a room hears everyone: its lines are not "나" (me).
+#[test]
+fn a_meeting_from_the_microphone_alone_does_not_say_who_spoke() {
+    let room = Session {
+        sources: vec!["mic".into()],
+        ..session()
+    };
+    let lines = vec![seg("결제 화면 배포 얘기부터 하죠.", 3.0, "me")];
+    let md = markdown(&room, "d", &lines, None);
+    assert!(md.contains("- 소스: 마이크\n"), "{md}");
+    assert!(
+        md.contains("**0:03** 결제 화면 배포 얘기부터 하죠."),
+        "{md}"
+    );
+    assert!(!md.contains('나'), "{md}");
+}
+
 #[test]
 fn each_item_carries_the_time_of_its_evidence() {
     let md = markdown(&session(), "d", &transcript(), Some(&summary()));

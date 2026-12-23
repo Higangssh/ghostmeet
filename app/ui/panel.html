@@ -47,6 +47,11 @@
       <div id="setup">
         <h2>다음 회의</h2>
         <fieldset>
+          <legend>회의 장소</legend>
+          <label><input type="radio" name="place" value="call" checked> 온라인 <span class="hint">통화·화상 회의</span></label>
+          <label><input type="radio" name="place" value="room"> 대면 <span class="hint">한자리에 모여 마이크 하나로 녹음</span></label>
+        </fieldset>
+        <fieldset id="call-sources">
           <legend>소스</legend>
           <label><input type="checkbox" name="source" value="mic" checked> 마이크 (나)</label>
           <label><input type="checkbox" name="source" value="system" checked> 시스템 오디오 (상대)</label>
