@@ -14,6 +14,11 @@
   <img src="assets/demo.gif" alt="ghostmeet demo" width="800">
 </p>
 
+> **v0.1.1 is a security fix.** In v0.1.0 a website open in your browser while the backend
+> ran could write and delete recording files outside the recordings folder, and could read
+> the live captions of a meeting in progress. After updating, restart the backend; with
+> Docker, `docker compose up -d --build`. The extension does not change.
+
 ## What is ghostmeet?
 
 ghostmeet silently captures audio from any browser tab — Google Meet, Zoom, Teams, or anything with sound — and transcribes it in real-time using Whisper. When the meeting ends, click **Summarize** and AI extracts key decisions, action items, and next steps.
