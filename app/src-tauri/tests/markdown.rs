@@ -96,6 +96,17 @@ fn each_item_carries_the_time_of_its_evidence() {
 }
 
 #[test]
+fn a_task_nobody_was_named_for_says_so() {
+    let mut s = summary();
+    s.action_items[0].owner = "".into();
+    let md = markdown(&session(), "d", &transcript(), Some(&s));
+    assert!(
+        md.contains("- [ ] 담당자 미정: 점검표 정리 (1:02:05)"),
+        "{md}"
+    );
+}
+
+#[test]
 fn the_transcript_lists_time_and_side_for_every_segment() {
     let md = markdown(&session(), "d", &transcript(), None);
     assert!(

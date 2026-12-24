@@ -29,6 +29,7 @@ const TOKENS_PER_SYLLABLE: f64 = 1.3;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ActionItem {
+    /// Empty when nobody was named.
     pub owner: String,
     pub task: String,
     pub due: String,
@@ -147,6 +148,46 @@ pub fn parse(output: &str) -> Option<Summary> {
         from = start + 1;
     }
     None
+}
+
+/// Words the model writes as an owner that name nobody. The transcript has no speaker
+/// labels, so "제가 할게요" comes back as "저".
+const NOBODY: &[&str] = &[
+    "저",
+    "제가",
+    "저는",
+    "저도",
+    "나",
+    "내가",
+    "나는",
+    "저희",
+    "저희가",
+    "우리",
+    "우리가",
+    "본인",
+    "화자",
+    "발화자",
+    "말한 사람",
+    "미정",
+    "없음",
+    "미지정",
+    "i",
+    "me",
+    "we",
+];
+
+/// `owner`, or "" when it names nobody. A name the transcript does not hold is kept: the
+/// model often repairs a misheard one.
+pub fn named_owner(owner: &str) -> &str {
+    let owner = owner.trim();
+    let nobody = NOBODY.contains(&owner.to_lowercase().as_str())
+        || owner.ends_with("담당자")
+        || !owner.chars().any(char::is_alphanumeric);
+    if nobody {
+        ""
+    } else {
+        owner
+    }
 }
 
 fn cancelled() -> ClientError {
@@ -268,6 +309,9 @@ pub fn summarise(
         merged.open_questions,
         merged.evidence,
     );
+    for item in &mut out.action_items {
+        item.owner = named_owner(&item.owner).to_string();
+    }
     out.chunks = ranges.len();
     if cancel.load(Ordering::SeqCst) {
         return Err(cancelled());

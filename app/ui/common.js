@@ -86,9 +86,13 @@ function summaryList(title, items, evidence, onJump) {
   return [el("h3", "", title), ul];
 }
 
+function actionText(a) {
+  return [a.owner || "담당자 미정", a.task, a.due && `(${a.due})`].filter(Boolean).join(" · ");
+}
+
 function renderSummary(body, s, onJump) {
   const ev = s.evidence || {};
-  const actions = s.action_items.map((a) => [a.owner, a.task, a.due && `(${a.due})`].filter(Boolean).join(" · "));
+  const actions = s.action_items.map(actionText);
   body.replaceChildren(
     el("p", "", s.summary),
     ...summaryList("결정", s.decisions, ev.decisions, onJump),

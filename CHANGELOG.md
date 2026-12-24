@@ -36,6 +36,10 @@ extension and Python backend move to `legacy/` (tag `v0.1.0`).
   (`meetbutler-summarizer`, llama.cpp) that talks over stdin/stdout, summarises in parts
   and merges. Summary, decisions and action items, each linked to the lines it rests on.
   Cancel and retry from the panel.
+  A task whose owner the model gives only as "저" (I) or the like reads 담당자 미정 (no
+  owner named).
+- **Why a source is not recorded**, in Korean and with what to do: no microphone, a missing
+  permission. A Mac without a microphone is recognised as one.
 - **Windows** (MEM-1, OUT-1): mini bar, panel (captions / summary / record tabs) and
   library (past meetings, rename, delete), Markdown copy and save to Downloads.
 - **Menu bar** (REC-3, in part): start/stop, panel, library and quit from the tray icon,

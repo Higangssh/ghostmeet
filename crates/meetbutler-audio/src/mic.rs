@@ -61,7 +61,10 @@ fn default_input_id() -> Option<cpal::DeviceId> {
 fn build(shared: &Arc<Mutex<Shared>>, rebuild: &Rebuild) -> Result<Running, CaptureError> {
     let host = cpal::default_host();
     let device = host.default_input_device().ok_or(CaptureError::NoDevice)?;
-    let supported = device.default_input_config().map_err(backend)?;
+    let supported = device.default_input_config().map_err(|err| {
+        let inputs = host.input_devices().map_or(0, |found| found.count());
+        format_error(backend(err), inputs)
+    })?;
     log::info!(
         "mic: {} Hz, {} ch, {:?}",
         supported.sample_rate(),
@@ -151,6 +154,15 @@ where
             None,
         )
         .map_err(backend)
+}
+
+/// Why the default input's format could not be read, with `inputs` devices around. A Mac
+/// without a microphone names device 0 as its default, and that fails here.
+pub fn format_error(err: CaptureError, inputs: usize) -> CaptureError {
+    match err {
+        CaptureError::Backend(_) if inputs == 0 => CaptureError::NoDevice,
+        err => err,
+    }
 }
 
 pub(crate) fn backend(err: cpal::Error) -> CaptureError {

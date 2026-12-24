@@ -101,7 +101,11 @@ pub fn markdown(
                 } else {
                     format!(" — {}", line(&a.due))
                 };
-                format!("- [ ] {}: {}{due}", line(&a.owner), line(&a.task))
+                let owner = match a.owner.trim() {
+                    "" => "담당자 미정".to_string(),
+                    owner => line(owner),
+                };
+                format!("- [ ] {owner}: {}{due}", line(&a.task))
             })
             .collect();
         section(&mut out, "할 일", actions, &s.evidence.action_items);

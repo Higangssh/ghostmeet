@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use meetbutler_summarizer::client::ClientError;
 use meetbutler_summarizer::protocol::{ErrorKind, Event, GenerateRequest, Phase, Stats};
 use meetbutler_summarizer::summary::{
-    chatml, chunks, n_ctx_for, parse, summarise, Generate, Options, Summary, CHUNK_SYLLABLES,
-    GRAMMAR, INSTRUCTIONS,
+    chatml, chunks, n_ctx_for, named_owner, parse, summarise, Generate, Options, Summary,
+    CHUNK_SYLLABLES, GRAMMAR, INSTRUCTIONS,
 };
 
 /// Answers each chunk with the next scripted reply and the overall summary with "전체".
@@ -210,4 +210,58 @@ fn parse_takes_the_first_object_in_the_fixed_format() {
     assert_eq!(s.decisions.len(), 1);
     assert!(parse("{\"summary\":\"x\"}").is_none());
     assert!(parse("no json").is_none());
+}
+
+/// Without speaker labels "제가 할게요" gives the model no name, and it writes the word it
+/// heard. That names nobody to a reader, so the owner is left empty.
+#[test]
+fn an_owner_who_is_not_named_is_left_empty() {
+    const REPLY: &str = r#"{"summary":"앞","decisions":[],"action_items":[{"owner":"저","task":"질문 정리","due":"20일"},{"owner":"지호 님","task":"점검표 정리","due":""}],"open_questions":[]}"#;
+    let mut g = Scripted::new(&[REPLY]);
+    let text = ["질문 정리는 제가 20일까지 할게요.", "점검표는 지호 님이요."].map(String::from);
+
+    let s = summarise(&mut g, &text, &opts(), &AtomicBool::new(false), |_| {}).unwrap();
+
+    let owners: Vec<&str> = s.action_items.iter().map(|a| a.owner.as_str()).collect();
+    assert_eq!(owners, ["", "지호 님"]);
+    assert_eq!(s.action_items[0].task, "질문 정리");
+    assert_eq!(s.evidence.action_items, [Some(0), Some(1)]);
+}
+
+#[test]
+fn only_words_that_name_nobody_are_dropped_as_owners() {
+    for word in [
+        "저",
+        "제가",
+        "저는",
+        "나",
+        "내가",
+        "저희",
+        "우리 ",
+        "본인",
+        "화자",
+        "담당자",
+        "미정",
+        "없음",
+        "안내 문구 담당자",
+        "-",
+        "",
+        "I",
+        "me",
+    ] {
+        assert_eq!(named_owner(word), "", "{word:?}");
+    }
+    // names that hold those syllables, a team said out loud, two people
+    for name in [
+        "나은",
+        "저스틴",
+        "우리나",
+        "지호",
+        "도윤님",
+        "디자인팀",
+        "저, 지호",
+        "Ian",
+    ] {
+        assert_eq!(named_owner(name), name);
+    }
 }

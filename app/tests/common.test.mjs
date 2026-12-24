@@ -82,3 +82,9 @@ test("the microphone alone is named as a microphone, not as me", () => {
   assert.deepEqual(plain(context.sourceNames(["mic", "system"])), ["나", "상대"]);
   assert.deepEqual(plain(context.sourceNames(["system"])), ["상대"]);
 });
+
+test("a task nobody was named for says so", () => {
+  const { context } = page();
+  assert.equal(context.actionText({ owner: "", task: "질문 정리", due: "20일" }), "담당자 미정 · 질문 정리 · (20일)");
+  assert.equal(context.actionText({ owner: "지호", task: "점검표 정리", due: "" }), "지호 · 점검표 정리");
+});

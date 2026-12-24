@@ -48,9 +48,11 @@ async function toggle() {
   $("toggle").disabled = true;
   try {
     if (!recording) {
+      $("last").title = "";
       const started = await startMeeting();
       setRecording(started.session_id, started.sources);
       $("last").textContent = started.warnings.length ? `일부 소스 없이 녹음합니다: ${started.warnings.join(" / ")}` : "";
+      $("last").title = $("last").textContent;
     } else {
       await stopMeeting();
       setRecording(null);
@@ -58,6 +60,7 @@ async function toggle() {
     }
   } catch (err) {
     $("last").textContent = String(err);
+    $("last").title = String(err); // the line is cut at the bar's width
   } finally {
     $("toggle").disabled = false;
   }

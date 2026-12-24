@@ -8,6 +8,7 @@
 //! app's executable), which is started for it and exits when it is done.
 
 pub mod markdown;
+pub mod messages;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -242,14 +243,14 @@ fn start_recording(
         meetbutler_audio::open,
     )
     .map_err(|failed| {
-        let reasons: Vec<String> = failed.iter().map(|(s, e)| format!("{s:?}: {e}")).collect();
-        format!("nothing to record from ({})", reasons.join("; "))
+        // open_sources logged each reason as the system gave it
+        messages::cannot_record(&failed)
     })?;
     let opened = capture.sources();
     let warnings = capture
         .failed
         .iter()
-        .map(|(s, e)| format!("{s:?}: {e}"))
+        .map(|(s, e)| messages::not_recorded(*s, e))
         .collect();
 
     let channels: Vec<Channel> = opened.iter().map(|&s| source_channel(s)).collect();
