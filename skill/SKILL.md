@@ -122,6 +122,7 @@ User: "How many meetings did I have today?"
 | `GHOSTMEET_CHUNK_INTERVAL` | `10` | Transcription interval in seconds |
 | `GHOSTMEET_ANTHROPIC_KEY` | — | Claude API key for summaries |
 | `GHOSTMEET_HOST` | `127.0.0.1` | Backend bind address (loopback — the API has no auth) |
+| `GHOSTMEET_ALLOWED_HOSTS` | — | Extra names the backend answers to, comma-separated. IP addresses and `localhost` always work; a proxy, `*.local` or container name must be listed |
 | `GHOSTMEET_PORT` | `8877` | Backend port |
 
 ### Model Size Guide

@@ -14,10 +14,12 @@
   <img src="assets/demo.gif" alt="ghostmeet demo" width="800">
 </p>
 
-> **v0.1.1 is a security fix.** In v0.1.0 a website open in your browser while the backend
-> ran could write and delete recording files outside the recordings folder, and could read
-> the live captions of a meeting in progress. After updating, restart the backend; with
-> Docker, `docker compose up -d --build`. The extension does not change.
+> **v0.1.2 is a security fix.** Before it, a website open in your browser while the backend ran
+> could read stored transcripts and the live captions of a meeting in progress, have a
+> transcript sent to the configured LLM for a summary, and write or delete recording files
+> outside the recordings folder. v0.1.1 fixed part of this, v0.1.2 the rest.
+> After updating, restart the backend; with Docker, `docker compose up -d --build`. The
+> extension does not change.
 
 ## What is ghostmeet?
 
@@ -132,6 +134,7 @@ Set these in `.env` or `docker-compose.yml`:
 | `GHOSTMEET_CHUNK_INTERVAL` | `10` | Seconds between transcription updates |
 | `GHOSTMEET_ANTHROPIC_KEY` | — | Required for AI summaries |
 | `GHOSTMEET_HOST` | `127.0.0.1` | Server bind address (loopback — the API has no auth) |
+| `GHOSTMEET_ALLOWED_HOSTS` | — | Extra names the backend answers to, comma-separated. IP addresses and `localhost` always work; a proxy, `*.local` or container name must be listed |
 | `GHOSTMEET_PORT` | `8877` | Server port |
 
 **Model size guide:**

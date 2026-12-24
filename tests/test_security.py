@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from backend import app as app_module
+from backend.incremental import Segment
 
 
 @pytest.fixture
@@ -147,3 +148,70 @@ def test_a_session_id_cannot_leave_the_recordings_folder(client, monkeypatch, tm
 
 def test_the_session_ids_the_extension_makes_are_accepted(client):
     assert not _refused(client, "/ws/audio?session=20260102-030405", EXTENSION)
+
+
+# DNS rebinding: a website points its own name at 127.0.0.1, and to the browser the
+# backend is then that website's own server. Only the Host header tells them apart.
+
+
+@pytest.mark.parametrize(
+    "host", ["evil.example", "evil.example:8877", "127.0.0.1.evil.example", "localhost.evil.example", ""]
+)
+def test_a_rebound_name_cannot_read_meetings(client, host):
+    """Regression: every stored transcript was readable this way."""
+    response = client.get("/api/sessions", headers={"Host": host})
+
+    assert response.status_code == 403
+    assert "sessions" not in response.text
+
+
+@pytest.mark.parametrize("url", ["/ws/audio?session=ok", "/ws/transcript/ok"])
+def test_a_rebound_name_cannot_open_a_websocket(client, url):
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect(url, headers={"Host": "evil.example:8877"}):
+            pass
+
+
+@pytest.mark.parametrize(
+    "host",
+    ["127.0.0.1:8877", "127.0.0.1", "localhost:8877", "LOCALHOST", "[::1]:8877", "[::1]", "192.168.0.7:8877"],
+)
+def test_addresses_and_localhost_still_work(client, host):
+    """An IP address cannot be rebound, so a backend opened to the LAN keeps working."""
+    assert client.get("/api/sessions", headers={"Host": host}).status_code == 200
+
+
+def test_other_names_can_be_allowed_by_the_user():
+    allowed = app_module.allowed_hosts("backend, Mac-Mini.local ,")
+
+    assert allowed == {"localhost", "backend", "mac-mini.local"}
+
+
+@pytest.mark.parametrize("origin", ["https://evil.example", "null"])
+def test_a_website_cannot_start_a_summary(client, monkeypatch, origin):
+    """Regression: CORS hides the answer but lets a simple POST through, and a summary
+    sends the transcript to the LLM the user configured."""
+    asked = []
+
+    async def summary(text, session_id):
+        asked.append(session_id)
+        raise RuntimeError("must not be reached")
+
+    monkeypatch.setattr(app_module, "generate_summary", summary)
+    monkeypatch.setitem(app_module.sessions, "s", object())
+    monkeypatch.setattr(app_module, "_segments_for", lambda _: [Segment("made up", 0, 1)])
+
+    response = client.post(
+        "/api/sessions/s/summarize", headers={"Origin": origin, "Content-Type": "text/plain"}
+    )
+
+    assert response.status_code == 403
+    assert asked == []
+
+
+@pytest.mark.parametrize("origin", [EXTENSION, None])
+def test_the_extension_and_local_tools_can_ask_for_a_summary(client, origin):
+    headers = {"Origin": origin} if origin else {}
+
+    # past the guard, where the app says it has no such session
+    assert client.post("/api/sessions/none/summarize", headers=headers).status_code == 404
