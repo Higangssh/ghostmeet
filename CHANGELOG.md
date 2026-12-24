@@ -65,6 +65,24 @@ extension and Python backend move to `legacy/` (tag `v0.1.0`).
 - Model choice and download management (STT-5).
 - Developer ID signing and notarisation: a downloaded copy is stopped by Gatekeeper.
 
+## [0.1.2] — 2026-12-24, a second security fix for the v0.1 backend
+
+Found while checking the report behind 0.1.1. Update to this version, not 0.1.1.
+
+### Security
+
+- The backend answered to any `Host`. A website could point its own name at `127.0.0.1`
+  (DNS rebinding) and read every stored transcript as if the backend were its own server.
+  Only IP addresses, `localhost` and the names in `GHOSTMEET_ALLOWED_HOSTS` are served now.
+- CORS hides the answer to a foreign request but does not stop a simple POST, so a website
+  that guessed a session id could start a summary, which sends the transcript to the LLM
+  the user configured. Requests that change something now need an allowed `Origin`, or none.
+
+### Changed
+
+- A backend reached through a name other than `localhost` (a reverse proxy, `*.local`, a
+  container name) must list it in `GHOSTMEET_ALLOWED_HOSTS`.
+
 ## [0.1.1] — 2026-12-24, a security fix for the v0.1 backend
 
 Anyone running the v0.1 Python backend should update and restart it. The desktop app

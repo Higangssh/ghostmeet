@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import ipaddress
 import logging
 import os
 import re
@@ -13,6 +14,8 @@ from typing import Dict, List
 import uvicorn
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.datastructures import Headers
+from starlette.responses import PlainTextResponse
 
 from .decoder import StreamingWebmDecoder
 from .incremental import IncrementalTranscriber, Segment
@@ -84,15 +87,60 @@ app.add_middleware(
 )
 
 
-async def _refuse_foreign_origin(websocket: WebSocket) -> bool:
-    """CORS does not cover WebSockets: browsers open them to any address and send the
-    page's Origin for the server to judge. No Origin means it is not a browser page."""
-    origin = websocket.headers.get("origin")
-    if origin is None or ALLOWED_ORIGIN.fullmatch(origin):
+def allowed_hosts(extra: str) -> set[str]:
+    """Names the backend answers to, besides any IP address."""
+    return {"localhost"} | {name.strip().lower() for name in extra.split(",") if name.strip()}
+
+
+ALLOWED_HOSTS = allowed_hosts(os.environ.get("GHOSTMEET_ALLOWED_HOSTS", ""))
+
+
+def _host_allowed(host: str) -> bool:
+    if host.startswith("["):  # [::1]:8877
+        name = host[1:].partition("]")[0]
+    else:
+        name = host.partition(":")[0]
+    if name.lower() in ALLOWED_HOSTS:
+        return True
+    try:
+        ipaddress.ip_address(name)  # an address cannot be rebound, only a name can
+    except ValueError:
         return False
-    logger.warning("Refused a WebSocket from origin %r", origin)
-    await websocket.close(code=1008, reason="origin not allowed")
     return True
+
+
+class LocalCallersOnly:
+    """Turns away websites, which CORS alone does not.
+
+    - Host: a site can point its own name at 127.0.0.1 (DNS rebinding) and read answers
+      as its own, so only addresses and known names are served.
+    - Origin: CORS does not cover WebSockets, and lets a simple POST through while hiding
+      the answer, so both are refused here. No Origin means it is not a browser page.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] not in ("http", "websocket"):
+            return await self.app(scope, receive, send)
+        headers = Headers(scope=scope)
+        host, origin = headers.get("host", ""), headers.get("origin")
+        reads_only = scope.get("method") in ("GET", "HEAD", "OPTIONS")
+        if not _host_allowed(host):
+            reason = "host not allowed"
+        elif not reads_only and origin is not None and not ALLOWED_ORIGIN.fullmatch(origin):
+            reason = "origin not allowed"
+        else:
+            return await self.app(scope, receive, send)
+        logger.warning("Refused %s: %s (host %r, origin %r)", scope["type"], reason, host, origin)
+        if scope["type"] == "websocket":
+            await send({"type": "websocket.close", "code": 1008, "reason": reason})
+        else:
+            await PlainTextResponse(reason, status_code=403)(scope, receive, send)
+
+
+app.add_middleware(LocalCallersOnly)  # added last, so it runs before everything else
 
 
 def _make_transcribe_fn(language: str | None) -> WhisperTranscriber:
@@ -169,8 +217,6 @@ def get_summary(session_id: str):
 
 @app.websocket("/ws/transcript/{session_id}")
 async def ws_transcript(websocket: WebSocket, session_id: str):
-    if await _refuse_foreign_origin(websocket):
-        return
     await websocket.accept()
     transcript_subscribers.setdefault(session_id, []).append(websocket)
     try:
@@ -207,8 +253,6 @@ async def _broadcast_segments(session_id: str, segments: List[Segment]) -> None:
 
 @app.websocket("/ws/audio")
 async def ws_audio(websocket: WebSocket):
-    if await _refuse_foreign_origin(websocket):
-        return
     session_id = websocket.query_params.get("session") or dt.datetime.now().strftime(
         "%Y%m%d-%H%M%S"
     )

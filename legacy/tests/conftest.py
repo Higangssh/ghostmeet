@@ -20,6 +20,8 @@ def isolate_storage(monkeypatch, tmp_path):
     recordings.mkdir(exist_ok=True)
     monkeypatch.setattr(app_module, "RECORDINGS_DIR", recordings)
     monkeypatch.setattr(app_module, "DB_PATH", recordings / "ghostmeet.db")
+    # the name Starlette's TestClient calls the server by
+    monkeypatch.setattr(app_module, "ALLOWED_HOSTS", {"localhost", "testserver"}, raising=False)
     yield
     assert app_module.RECORDINGS_DIR != _REAL_RECORDINGS
     assert app_module.DB_PATH != _REAL_DB
