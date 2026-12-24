@@ -1,14 +1,21 @@
 # legacy — ghostmeet v0.1
 
-The v0.1 line, kept as it was tagged (`v0.1.0`): a Chrome MV3 extension that streams tab
+The v0.1 line, kept as it was tagged (`v0.1.0`, with the security fix of `v0.1.1`): a Chrome MV3 extension that streams tab
 audio to a local FastAPI backend (faster-whisper), with an OpenClaw skill on top. The
 desktop app (`app/`, `crates/`) replaces it from 0.2; nothing new is built here. The
 benchmark (`bench/`) still imports `backend/` to measure the v0.1 tail window.
 
+> **Security: update to `v0.1.1` if you run the v0.1 backend.** In v0.1.0 a website open
+> in your browser while the backend runs could write and delete recording files outside
+> the recordings folder, and could read the live captions of a meeting in progress. Run
+> `git fetch --tags && git checkout v0.1.1` (or pull `main`), then restart the backend; with
+> Docker, `docker compose up -d --build`. The extension does not change.
+> Details in the [changelog](../CHANGELOG.md).
+
 ```bash
 cd legacy
 python -m venv ../.venv && ../.venv/bin/python -m pip install -r requirements-dev.txt
-../.venv/bin/python -m pytest tests/ -q          # 112 tests, no model, no network
+../.venv/bin/python -m pytest tests/ -q          # 135 tests, no model, no network
 node --test tests/extension/shared.test.mjs     # extension helpers
 ../.venv/bin/python -m backend                   # backend on 127.0.0.1:8877
 docker compose up -d                             # or in Docker, published on loopback only

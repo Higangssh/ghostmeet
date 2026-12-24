@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
@@ -69,12 +70,29 @@ app = FastAPI(title="ghostmeet-backend", version="0.5.0", lifespan=lifespan)
 
 # The API has no authentication, so the browser extension is the only intended caller.
 # Echoing back any Origin let any page the user visited read their meeting transcripts.
+ALLOWED_ORIGIN = re.compile(
+    r"(chrome-extension://[a-z]+|moz-extension://[0-9a-f-]+|http://(127\.0\.0\.1|localhost)(:\d+)?)"
+)
+# The id becomes a file name in RECORDINGS_DIR, so it may hold nothing a path can use.
+SESSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"^(chrome-extension://[a-z]+|moz-extension://[0-9a-f-]+|http://(127\.0\.0\.1|localhost)(:\d+)?)$",
+    allow_origin_regex=ALLOWED_ORIGIN.pattern,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+async def _refuse_foreign_origin(websocket: WebSocket) -> bool:
+    """CORS does not cover WebSockets: browsers open them to any address and send the
+    page's Origin for the server to judge. No Origin means it is not a browser page."""
+    origin = websocket.headers.get("origin")
+    if origin is None or ALLOWED_ORIGIN.fullmatch(origin):
+        return False
+    logger.warning("Refused a WebSocket from origin %r", origin)
+    await websocket.close(code=1008, reason="origin not allowed")
+    return True
 
 
 def _make_transcribe_fn(language: str | None) -> WhisperTranscriber:
@@ -151,6 +169,8 @@ def get_summary(session_id: str):
 
 @app.websocket("/ws/transcript/{session_id}")
 async def ws_transcript(websocket: WebSocket, session_id: str):
+    if await _refuse_foreign_origin(websocket):
+        return
     await websocket.accept()
     transcript_subscribers.setdefault(session_id, []).append(websocket)
     try:
@@ -187,11 +207,16 @@ async def _broadcast_segments(session_id: str, segments: List[Segment]) -> None:
 
 @app.websocket("/ws/audio")
 async def ws_audio(websocket: WebSocket):
-    await websocket.accept()
-
+    if await _refuse_foreign_origin(websocket):
+        return
     session_id = websocket.query_params.get("session") or dt.datetime.now().strftime(
         "%Y%m%d-%H%M%S"
     )
+    if not SESSION_ID.fullmatch(session_id):
+        await websocket.close(code=1008, reason="invalid session id")
+        return
+    await websocket.accept()
+
     language = websocket.query_params.get("lang") or WHISPER_LANGUAGE
 
     if session_id in pipelines and sessions.get(session_id, None) is not None:

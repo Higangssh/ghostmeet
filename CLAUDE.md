@@ -83,6 +83,8 @@ synthetic speech). Never check in a clip of an actual meeting.
 `legacy/` keeps its own rules: bind `127.0.0.1` by default (its Docker image binds
 `0.0.0.0` inside the container and compose publishes on the host loopback only — keep
 both halves), and CORS stays scoped to extension and loopback origins, never `*`.
+CORS does not cover WebSockets: every `/ws/` route checks `Origin` itself before accepting,
+and a client's session id is validated before it becomes a file name.
 
 **Commit messages** describe the change, not the meeting. No customer names, no
 internal project names, no pasted transcript excerpts.

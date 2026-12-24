@@ -64,3 +64,19 @@ extension and Python backend move to `legacy/` (tag `v0.1.0`).
   backlog).
 - Model choice and download management (STT-5).
 - Developer ID signing and notarisation: a downloaded copy is stopped by Gatekeeper.
+
+## [0.1.1] — 2026-12-24, a security fix for the v0.1 backend
+
+Anyone running the v0.1 Python backend should update and restart it. The desktop app
+(0.2) opens no port and is not affected.
+
+### Security
+
+- `/ws/audio` put the session id into the file path as it was sent, so `../` or an
+  absolute path could create or overwrite `.webm` files and delete `.pcm` files anywhere
+  the backend could write. The id is now checked first. Reported by Ugur Celik (ucsurf).
+- `/ws/audio` and `/ws/transcript/{id}` did not check the WebSocket `Origin`, which CORS
+  does not cover. Any website open in the browser while the backend ran could use the
+  first (reported by Ugur Celik), and could read a meeting's live captions through the
+  second by guessing its id, which is its start time. Both now accept only the
+  extension, loopback pages, and clients that are not browsers.

@@ -12,7 +12,7 @@ no cloud, no open port.
 > **Status: 0.2 in development.** It runs on macOS (Apple Silicon) when built from
 > source; there is no signed download yet. Windows builds, but system audio there has not
 > been run on a real machine. What 0.2 has and still lacks: [`CHANGELOG.md`](CHANGELOG.md).
-> The v0.1 Chrome extension and Python backend are in [`legacy/`](legacy/) (tag `v0.1.0`).
+> The v0.1 Chrome extension and Python backend are in [`legacy/`](legacy/) (tag `v0.1.1`; update if you run v0.1.0, it has a [security fix](CHANGELOG.md)).
 
 <p align="center">
   <img src="assets/meetbutler-demo.gif" alt="MeetButler demo: start from the mini bar, live captions, the final transcript, the summary and the library" width="900">
